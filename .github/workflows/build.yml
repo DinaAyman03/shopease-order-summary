@@ -1,0 +1,45 @@
+name: Build and Publish ShopEase Serverless Function
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install OpenFaaS CLI
+        run: curl -sSL https://cli.openfaas.com | sudo sh
+
+      - name: Pull Node.js 22 template
+        run: faas-cli template store pull node22
+
+      - name: Generate build context
+        run: faas-cli build --shrinkwrap -f stack.yaml
+
+      - name: Set lowercase image name
+        run: |
+          echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/shopease-order-summary:latest" >> "$GITHUB_ENV"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./build/order-summary
+          push: true
+          tags: ${{ env.IMAGE_NAME }}
