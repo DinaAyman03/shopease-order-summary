@@ -2,7 +2,7 @@
 
 module.exports = async (event, context) => {
   try {
-    const order = JSON.parse(event.body || '{}')
+    const order = typeof event.body === 'string' ? JSON.parse(event.body || '{}') : (event.body || {})
 
     // Validate the order
     if (!Array.isArray(order.items) || order.items.length === 0) {
